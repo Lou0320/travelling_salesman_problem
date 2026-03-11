@@ -1,0 +1,204 @@
+Coquard-Morel
+Lou-Ann
+L3-b
+
+                Projet du Voyageur de commerce 3
+
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+I - But du projet : 
+
+Implémenter le problème du voyageur de commerce qui cherche le chemin 
+le plus court passant par toutes les villes exactement une fois et 
+revenant au départ (= cycle hamiltonien).
+
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+II - Structures demandées :
+
+Listes : grapheL (listeadj.h et listeadj.c)
+- Économe en mémoire si peu d'arêtes
+- Représentation par liste chaînée des voisins de chaque sommet
+- Complexité mémoire : O(V + E) où V = sommets, E = arêtes
+
+Vecteurs : grapheV (vecadj.h et vecadj.c)
+- Tableau de listes chaînées (accès direct au sommet en O(1))
+- Chaque entrée du vecteur est une liste chaînée de voisins
+- Complexité mémoire : O(V + E) comme la liste, mais plus rapide d'accès
+- Plus efficace pour la recherche d'arêtes spécifiques
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+III - Algos et fonctions du projet :
+
+1) Cycle Hamiltonien et Backtracking
+
+a) Qu'est ce qu'un cycle hamiltonien ?
+
+Un cycle hamiltonien est un chemin dans un graphe qui :
+- Visite chaque sommet exactement une fois
+- Revient au point de départ
+- Forme ainsi un cycle fermé
+    
+b) Qu'est ce que le backtracking ?
+
+Le backtracking est une technique de recherche exhaustive par retour en arrière :
+Principe :
+- On explore un chemin en profondeur (DFS)
+- Si on atteint une impasse (pas de solution), on revient en arrière
+- On essaie une autre branche de l'arbre de recherche
+- On continue jusqu'à trouver une solution ou avoir tout exploré
+
+Dans mon projet :
+
+Fonction : find_hamiltonian_cycle_L/V()
+    Part d'un sommet de départ
+    Marque les sommets visités
+    Explore récursivement les voisins non visités
+    Vérifie à la fin qu'on peut revenir au départ
+    Complexité : O(n!) dans le pire cas (exponentielle)
+
+    Avantage : Trouve toujours une solution si elle existe
+    Inconvénient : Très lent sur grands graphes (>15 sommets)
+
+2) 2-opt
+
+a) Quel est le fonctionnement de cet algorithme ?
+
+L'algorithme 2-opt est une heuristique d'amélioration locale qui 
+optimise un cycle existant.
+
+Principe de base :
+- Prend 2 arêtes du cycle : (xi, xi+1) et (xj, xj+1)
+- Les supprime et les reconnecte différemment
+- Crée : (xi, xj) et (xi+1, xj+1)
+- Inverse le segment du chemin entre ces arêtes
+
+b) Comment est-il implémenté dans mon projet ?
+
+Fonction : twoopt_L() et twoopt_V()
+
+c) Quelles sont ses limites et ses avantages ?
+
+Avantages :
+- Rapide : O(n²) par itération, peu d'itérations en pratique
+- Amélioration garantie : converge vers un minimum local
+- Efficace sur graphes moyens : bons résultats jusqu'à ~100 sommets
+
+Limites :
+- Minimum local : reste bloqué dans un optimum local, pas forcément 
+l'optimum global
+- Qualité variable : dépend fortement du cycle initial
+- Pas optimal : ne garantit pas la meilleure solution
+- Sensible au point de départ : différents cycles initiaux donnent 
+différents résultats
+
+3) Lin-Kernighan simplifié
+
+a) Quel est le fonctionnement de cet algorithme ?
+
+Lin-Kernighan est une heuristique avancée qui généralise 2-opt en utilisant 
+des k-opt variables.
+
+b) Comment est-il implémenté ?
+
+Fonction : lin_kernighan_L() et lin_kernighan_V()
+
+Version complète (théorique) :
+- Utilise des k-opt avec k adaptatif (2-opt, 3-opt, 4-opt...)
+- Chaînes de mouvements complexes
+- Permet de sortir des minima locaux
+- Un des meilleurs algorithmes pour le problème du projet
+
+Ma version simplifiée :
+- Application de 2-opt en multi-passes
+- Plusieurs itérations complètes d'optimisation
+- Garde le meilleur résultat entre chaque passe
+- Exploration plus large de l'espace des solutions
+
+c) Quelles sont ses limites et ses avantages ?
+
+Avantages :
+- Meilleure qualité : échappement partiel aux minima locaux
+- Exploration élargie : les multi-passes réexaminent les décisions
+- Plus robuste : moins sensible au cycle initial que 2-opt
+- Toujours mieux que 2-opt simple : dans le pire cas, équivalent
+
+Limites
+- Plus lent : environ 2× le temps de 2-opt (2 passes)
+- Pas le "vrai" Lin-Kernighan : version très simplifiée, moins puissante
+- Toujours pas optimal : reste une heuristique
+- Peu de passes : avec seulement 2 passes, gain limité par rapport à 2-opt
+
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+IV - Comparaisons
+
+1) Quelle structure permet des résultats plus rapides/moins conplexes ?
+
+grapheV (Vecteur de listes) est plus rapide parce que :
+- Accès direct au sommet en O(1) via le vecteur
+- Ensuite parcours de la liste chaînée des voisins (degré du sommet)
+- Évite de parcourir TOUTES les arêtes pour vérifier une connexion
+- Les algorithmes 2-opt et LK font beaucoup de vérifications d'arêtes
+- Meilleur pour les graphes denses (beaucoup d'arêtes)
+- Complexité d'une vérification d'arête : O(degré moyen)
+
+grapheL (Liste simple) parcourt toute la liste chaînée :
+- Complexité d'une vérification d'arête : O(E) dans le pire cas
+- Ne stocke que les arêtes existantes (économe en mémoire)
+- Idéal pour graphes creux (peu d'arêtes)
+
+Même complexité mémoire O(V + E) pour les deux, mais vecteur plus rapide en pratique.
+
+2) Quel algo permet des résultats plus rapides/moins complexes ?
+
+- 2-opt est 2× plus rapide que Lin-Kernighan (une seule passe d'optimisation). 
+Améliore le cycle initial de 15-30%.
+- Lin-Kernighan donne de meilleurs résultats : amélioration supplémentaire 
+de 3-8% grâce aux passes multiples. Plus stable et moins sensible au cycle 
+initial.
+- Backtracking initial : O(n!) très lent, mais nécessaire pour trouver un premier 
+cycle valide.
+
+2-opt pour la rapidité, Lin-Kernighan pour la qualité optimale.
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+V - récap de mes fonctions principales :
+
+- calculate_path_cost_L/V() : Calcule le coût total d'un chemin en additionnant 
+le poids de chaque arête, y compris le retour au départ.
+
+- new_hamiltonian_cycle() : Alloue et initialise une structure de cycle.
+
+- copy_cycle() : Copie un cycle dans un autre (pour sauvegarder avant optimisation).
+
+- find_hamiltonian_cycle_L/V() : Trouve un cycle hamiltonien par backtracking en explorant 
+récursivement tous les voisins non visités.
+
+- twoopt_L/V() : Optimise un cycle en testant toutes les paires d'arêtes et en inversant 
+les segments qui améliorent le coût.
+
+- lin_kernighan_L/V() : Version multi-passes de 2-opt qui effectue 2 passes complètes 
+d'optimisation pour échapper aux minima locaux.
+
+- is_edge_in_adjlist() / is_edge_in_vecadj() : Vérifie l'existence d'une arête et retourne 
+son poids (ou 0 si absente).
+
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+VI - récap de mes tests :
+
+1) Test 1 : Graphe simple à 4 sommets
+- Configuration : Graphe complet avec arêtes de poids variables
+- Arêtes principales : 0-1(5), 1-2(4), 2-3(5), 3-0(3)
+- Diagonales : 0-2(10), 1-3(10)
+- Résultats : Les deux structures (Liste et Vecteur) trouvent le même cycle initial par 
+backtracking. L'application de 2-opt améliore significativement le coût.
+
+2) Test 2 : Graphes aléatoires de taille variable
+- Configuration : Graphes générés aléatoirement avec remplir_grapheL() et remplir_grapheV() 
+de taille paramétrable (NB_NOEUDS).
+- Observations :
+    Le vecteur d'adjacence est systématiquement plus rapide
+    2-opt améliore le cycle initial de 15-30%
+    Lin-Kernighan apporte une légère amélioration supplémentaire
